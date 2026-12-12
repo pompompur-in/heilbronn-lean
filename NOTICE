@@ -1,0 +1,61 @@
+Heilbronn triangle Lean submission for Big O Speedrun
+https://bigospeedrun.com/other/heilbronn-triangle
+
+Licensed under the Apache License, Version 2.0 (LICENSE).
+
+Submission/HeilbronnStatement.lean is copied byte for byte from
+bigospeedrun/verifier, challenges/heilbronn-triangle/VerifierStatement.lean
+(blob bff8ba7bc805b881893123eb9b26e348b2bb6ee8). Its OAI.Problem355
+definitions are Copyright OpenAI and come from openai/math commit
+1581d4cbdd69a0faf34b2089614fe2a814316a6a, at
+lean/OAI/Geometry/HeilbronnTriangle/Definitions.lean. The verifier's
+parameterized Bound adapter was prepared with assistance from Claude
+(Anthropic) as agent for @joshuacortez, and is not authored by OpenAI.
+
+Files with OpenAI copyright or adaptation notices reuse portions of
+https://github.com/openai/math/tree/4eaee87548250b2682affda7d05d947c05554bae/lean/OAI/Geometry/HeilbronnTriangle
+under Apache-2.0. Changes include namespacing, import adjustments,
+and integration with Giraudin's composite-modulus construction.
+
+Submission/RowCoefficientBounds.lean includes material from Ivan Blinov's
+lean/FiveCoefficientBounds.lean in littleBro/heilbronn-triangle-bounds,
+commit 45738785a8877fddf268a36ac7f3703d510be55e; see Blinov-LICENSE and
+Blinov-NOTICE.
+
+The mathematical construction and exponent are due to David Niedbala
+Giraudin, https://hexagonmath.org/pdf/2611.00095v1.
+
+This is a modified version of Max Petersen's (@mvp593) Heilbronn triangle
+formalization, from mvp593/math, heilbronn-triangle/ (commit d1634f8b),
+licensed under Apache-2.0. The construction is David Niedbala Giraudin's;
+the OpenAI and Ivan Blinov material credited above is carried over unchanged.
+
+Changes made in December 2026, in two steps.
+
+1. Slab-cap factor. The pair-collision estimate in the deletion argument
+keeps the slab-cap size factor `1/s` in the conditional point mass (each
+lift has mass exactly `1/(s L^3)`, previously bounded by `1/L^3`). With the
+slab law's `q^2 <= 2000 (2h)^2 s`, this turns a factor `1/s` into
+`8000 h^2 / q^2`.
+
+2. Ray partners counted by residue classes. For a sample point `z`, the
+other lifts on its ray through the origin are integer multiples of one
+direction vector, so each is fixed by its third coordinate. For a fixed
+latent label the residue mod `h` is fixed, which fixes the third coordinate
+mod `h`. Mod `q` the ray's residues lie on a line through 0, which meets the
+slab cap in at most 2 points, so the third coordinate lies in at most 2
+classes mod `q`. By CRT it lies in at most 2 classes mod `h q`, and the
+interval `[N, 2N)` with `N = L h q` holds at most `L` of each. So there are
+at most `2L` partners per label, the mass on one ray is at most
+`2(L+1)/(s L^3)`, and the pair probability is at most
+`32000 h^2 / (q^2 L^2)`, independent of `N`.
+
+The lift multiplicity is now `L = r^3` (the box is `N = r^3 h q`), the size
+exponent becomes `gamma + 75555`, the limit saving is `2/75556 = 1/37778`,
+and `Race.bound` is proved at `1/37779`.
+
+New file: Submission/GiraudinRayPartners.lean (ray-partner count).
+Modified files:
+Submission.lean and, under Submission/, GiraudinPairCount, GiraudinSampleLaw,
+GiraudinScales, GiraudinConfiguration, GiraudinCardinality, Interpolation,
+GiraudinFamily and EncodingIdentity.
