@@ -378,3 +378,4 @@ end Heilbronn.Giraudin
 #print axioms Heilbronn.Giraudin.RayPartners.ray_mixture_mass_le
 #print axioms Heilbronn.Giraudin.RayPartners.finTwo_collision_le_of_ray_mass
 #print axioms Heilbronn.Giraudin.RayPartners.ray_mass_size_conversion
+/- Copyright (c) 2026 Max Petersen (@mvp593). Apache-2.0; see LICENSE and NOTICE. -/

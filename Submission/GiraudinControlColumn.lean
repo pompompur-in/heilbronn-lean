@@ -1,4 +1,11 @@
 /- Copyright (c) 2026 Max Petersen (@mvp593). Apache-2.0; see LICENSE and NOTICE. -/
+/- Modified 2026 by André Röhrig for the 218-position construction.
+Further modified 2026 by Max Petersen: row-three top shift set to zero;
+see NOTICE.
+Modified 2026: the inserted degree-zero control term is removed; the row-two
+degree-zero entry is now the design's own term and the label statistic is the
+Frobenius-twisted coordinate `ψ`. -/
+/- Copyright (c) 2026 Max Petersen (@mvp593). Apache-2.0; see LICENSE and NOTICE. -/
 import Submission.CompositeDeterminant
 import Submission.EncodingIdentity
 
@@ -9,15 +16,26 @@ control-column formula. -/
 noncomputable def galoisField3Phi (p : ℕ) [Fact p.Prime] (x : GaloisField p 3) : ZMod p :=
   (galoisField3Basis p).repr x 0
 
-/-- The explicitly evaluated zero-position residue column from (2.4) of the
-source. The first and last entries are the unique ordinary row terms; the
-middle entry is the added control term. -/
+/-- The label statistic actually read off by the degree-zero column, namely
+`φ` precomposed with the bijection `ξ ↦ ξ^(-q²)` of the nonzero labels
+(inversion followed by the square of the Frobenius). It is extended by
+`ψ(0) = 0`. -/
+noncomputable def galoisField3Psi (p : ℕ) [Fact p.Prime] (x : GaloisField p 3) : ZMod p :=
+  galoisField3Phi p (x⁻¹ ^ (Nat.card (ZMod p) ^ 2))
+
+/-- The 180-position residue column at degree zero. Every top shift is zero,
+so each row contributes exactly one term: the row-one entry is `Nm(ξ)²`, the
+row-two entry is the design's own word `(2,2,1)` with sign `6`, and the
+row-three entry is the single trace term at trace index `4` (with its sign
+`-1`). Only the first two rows are used to force the label statistics to
+agree. -/
 noncomputable def galoisField3ZeroPositionEntry (p : ℕ) [Fact p.Prime]
     (x : GaloisField p 3) (i : Fin 3) : ZMod p :=
   if i = 0 then Algebra.norm (ZMod p) x ^ 2 else
-  if i = 1 then galoisField3Phi p x * Algebra.norm (ZMod p) x ^ 2 else
-    -(Algebra.trace (ZMod p) (GaloisField p 3)
-      ((galoisField3PowerBasis p).gen ^ 4)) * Algebra.norm (ZMod p) x ^ 2
+  if i = 1 then 6 * (galoisField3Psi p x * Algebra.norm (ZMod p) x ^ 2) else
+    -Algebra.trace (ZMod p) (GaloisField p 3)
+      ((galoisField3PowerBasis p).gen ^ 4 *
+        x ^ (2 + 2 * Nat.card (ZMod p)))
 
 /-- The first entry is the actual coordinate of the top-label digit power. -/
 theorem galoisField3_zero_entry_is_source_coordinate (p : ℕ) [Fact p.Prime]
@@ -28,57 +46,10 @@ theorem galoisField3_zero_entry_is_source_coordinate (p : ℕ) [Fact p.Prime]
   simpa [galoisField3ZeroPositionEntry, Nat.card_zmod] using
     (galoisField3_top_digit_coordinate_zero p x).symm
 
-/-- The last entry is the signed trace term from the unique row-three word. -/
-theorem galoisField3_last_entry_is_signed_trace_term
-    (p : ℕ) [Fact p.Prime] (x : GaloisField p 3) :
-    galoisField3ZeroPositionEntry p x 2 =
-      (-1 : ZMod p) * Algebra.trace (ZMod p) (GaloisField p 3)
-        ((galoisField3PowerBasis p).gen ^ 4 *
-          x ^ (2 + 2 * Nat.card (ZMod p) + 2 * Nat.card (ZMod p) ^ 2)) := by
-  rw [galoisField3_row3_zero_term]
-  simp [galoisField3ZeroPositionEntry]
-  ring
-
-/-- Assemble the three source zero-position entries into the actual matrix
-shape whose last row is a fixed scalar multiple of the norm row. -/
+/-- Assemble the three source zero-position entries into a matrix. -/
 noncomputable def galoisField3ZeroPositionMatrix (p : ℕ) [Fact p.Prime]
     (x : Fin 3 → GaloisField p 3) : Matrix (Fin 3) (Fin 3) (ZMod p) :=
   fun i j => galoisField3ZeroPositionEntry p (x j) i
-
-theorem galoisField3_zero_position_matrix_eq (p : ℕ) [Fact p.Prime]
-    (x : Fin 3 → GaloisField p 3) :
-    galoisField3ZeroPositionMatrix p x =
-      CompositeWindow.zeroPositionMatrix
-        (fun j => Algebra.norm (ZMod p) (x j) ^ 2)
-        (fun j => galoisField3Phi p (x j))
-        (-Algebra.trace (ZMod p) (GaloisField p 3)
-          ((galoisField3PowerBasis p).gen ^ 4)) := by
-  ext i j
-  fin_cases i <;>
-    simp [galoisField3ZeroPositionMatrix, galoisField3ZeroPositionEntry,
-      galoisField3Phi, CompositeWindow.zeroPositionMatrix]
-
-theorem galoisField3_zero_position_det (p : ℕ) [Fact p.Prime]
-    (x : Fin 3 → GaloisField p 3) :
-    (galoisField3ZeroPositionMatrix p x).det = 0 := by
-  rw [galoisField3_zero_position_matrix_eq]
-  exact CompositeWindow.zero_position_matrix_det _ _ _
-
-/-- When all three labels share the source's first power-basis coordinate,
-all two-by-two minors of the zero-position matrix vanish. -/
-theorem galoisField3_zero_position_minor_eq (p : ℕ) [Fact p.Prime]
-    (x : Fin 3 → GaloisField p 3)
-    (h01 : galoisField3Phi p (x 0) = galoisField3Phi p (x 1))
-    (h02 : galoisField3Phi p (x 0) = galoisField3Phi p (x 2))
-    (r s : Fin 3) (hrs : r ≠ s) (a b : Fin 3) (hab : a ≠ b) :
-    galoisField3ZeroPositionMatrix p x r a *
-      galoisField3ZeroPositionMatrix p x s b =
-    galoisField3ZeroPositionMatrix p x r b *
-      galoisField3ZeroPositionMatrix p x s a := by
-  rw [galoisField3_zero_position_matrix_eq]
-  unfold CompositeWindow.zeroPositionMatrix
-  fin_cases r <;> fin_cases s <;> fin_cases a <;> fin_cases b <;>
-    simp_all <;> ring
 
 /-- Nonzero labels have nonzero squared field norm. -/
 theorem galoisField3_nonzero_norm_sq (p : ℕ) [Fact p.Prime]
@@ -86,55 +57,69 @@ theorem galoisField3_nonzero_norm_sq (p : ℕ) [Fact p.Prime]
     Algebra.norm (ZMod p) x ^ 2 ≠ 0 :=
   pow_ne_zero 2 (Algebra.norm_ne_zero_iff.mpr hx)
 
+/-- The row-two degree-zero sign `6` is invertible for every prime at least
+five, which is the standing hypothesis of the construction. -/
+theorem zmod_six_ne_zero_of_five_le (p : ℕ) [Fact p.Prime]
+    (hp : 5 ≤ p) : (6 : ZMod p) ≠ 0 := by
+  intro hz
+  have hd : p ∣ 6 := by
+    have := (ZMod.natCast_eq_zero_iff 6 p).mp (by exact_mod_cast hz)
+    exact this
+  have hd' : p ∣ 2 * 3 := by
+    simpa only [show 2 * 3 = (6 : ℕ) by norm_num] using hd
+  have hpP : Nat.Prime p := Fact.out
+  rcases hpP.dvd_mul.mp hd' with hp2 | hp3
+  · have hple : p ≤ 2 := Nat.le_of_dvd (by decide) hp2
+    omega
+  · have hple : p ≤ 3 := Nat.le_of_dvd (by decide) hp3
+    omega
+
 /-- A rank-one zero-position matrix with nonzero first-row entries forces
-all its label coordinates to agree. -/
-theorem galoisField3_zero_position_rank_one_phi_eq (p : ℕ) [Fact p.Prime]
-    (x : Fin 3 → GaloisField p 3)
+all its label statistics to agree. -/
+theorem galoisField3_zero_position_rank_one_psi_eq (p : ℕ) [Fact p.Prime]
+    (x : Fin 3 → GaloisField p 3) (h6 : (6 : ZMod p) ≠ 0)
     (hq : ∀ j, Algebra.norm (ZMod p) (x j) ^ 2 ≠ 0)
     (hminor : ∀ a b : Fin 3,
       galoisField3ZeroPositionMatrix p x 0 a *
         galoisField3ZeroPositionMatrix p x 1 b =
       galoisField3ZeroPositionMatrix p x 0 b *
         galoisField3ZeroPositionMatrix p x 1 a) :
-    ∀ a b : Fin 3, galoisField3Phi p (x a) = galoisField3Phi p (x b) := by
+    ∀ a b : Fin 3, galoisField3Psi p (x a) = galoisField3Psi p (x b) := by
   intro a b
-  rw [galoisField3_zero_position_matrix_eq] at hminor
   have h := hminor a b
-  simp only [CompositeWindow.zeroPositionMatrix] at h
+  simp only [galoisField3ZeroPositionMatrix, galoisField3ZeroPositionEntry] at h
   have hcancel :
-      Algebra.norm (ZMod p) (x a) ^ 2 *
-        Algebra.norm (ZMod p) (x b) ^ 2 * galoisField3Phi p (x b) =
-      Algebra.norm (ZMod p) (x a) ^ 2 *
-        Algebra.norm (ZMod p) (x b) ^ 2 * galoisField3Phi p (x a) := by
+      6 * (Algebra.norm (ZMod p) (x a) ^ 2 *
+        Algebra.norm (ZMod p) (x b) ^ 2) * galoisField3Psi p (x b) =
+      6 * (Algebra.norm (ZMod p) (x a) ^ 2 *
+        Algebra.norm (ZMod p) (x b) ^ 2) * galoisField3Psi p (x a) := by
     calc
       _ = Algebra.norm (ZMod p) (x a) ^ 2 *
-          (galoisField3Phi p (x b) * Algebra.norm (ZMod p) (x b) ^ 2) := by ring
+          (6 * (galoisField3Psi p (x b) * Algebra.norm (ZMod p) (x b) ^ 2)) := by ring
       _ = Algebra.norm (ZMod p) (x b) ^ 2 *
-          (galoisField3Phi p (x a) * Algebra.norm (ZMod p) (x a) ^ 2) := h
+          (6 * (galoisField3Psi p (x a) * Algebra.norm (ZMod p) (x a) ^ 2)) := h
       _ = _ := by ring
-  exact (mul_left_cancel₀ (mul_ne_zero (hq a) (hq b)) hcancel).symm
+  exact (mul_left_cancel₀
+    (mul_ne_zero h6 (mul_ne_zero (hq a) (hq b))) hcancel).symm
 
-theorem galoisField3_zero_position_rank_one_phi_eq_of_nonzero
+theorem galoisField3_zero_position_rank_one_psi_eq_of_nonzero
     (p : ℕ) [Fact p.Prime] (x : Fin 3 → GaloisField p 3)
-    (hx : ∀ j, x j ≠ 0)
+    (h6 : (6 : ZMod p) ≠ 0) (hx : ∀ j, x j ≠ 0)
     (hminor : ∀ a b : Fin 3,
       galoisField3ZeroPositionMatrix p x 0 a *
         galoisField3ZeroPositionMatrix p x 1 b =
       galoisField3ZeroPositionMatrix p x 0 b *
         galoisField3ZeroPositionMatrix p x 1 a) :
-    ∀ a b : Fin 3, galoisField3Phi p (x a) = galoisField3Phi p (x b) := by
-  apply galoisField3_zero_position_rank_one_phi_eq p x _ hminor
+    ∀ a b : Fin 3, galoisField3Psi p (x a) = galoisField3Psi p (x b) := by
+  apply galoisField3_zero_position_rank_one_psi_eq p x h6 _ hminor
   intro j
   exact galoisField3_nonzero_norm_sq p (hx j)
 
 end Heilbronn.Encoding
 
 #print axioms Heilbronn.Encoding.galoisField3_zero_entry_is_source_coordinate
-#print axioms Heilbronn.Encoding.galoisField3_last_entry_is_signed_trace_term
-#print axioms Heilbronn.Encoding.galoisField3_zero_position_matrix_eq
-#print axioms Heilbronn.Encoding.galoisField3_zero_position_det
-#print axioms Heilbronn.Encoding.galoisField3_zero_position_minor_eq
-#print axioms Heilbronn.Encoding.galoisField3_zero_position_rank_one_phi_eq
+#print axioms Heilbronn.Encoding.galoisField3_zero_position_rank_one_psi_eq
 #print axioms Heilbronn.Encoding.galoisField3_nonzero_norm_sq
-#print axioms Heilbronn.Encoding.galoisField3_zero_position_rank_one_phi_eq_of_nonzero
+#print axioms Heilbronn.Encoding.zmod_six_ne_zero_of_five_le
+#print axioms Heilbronn.Encoding.galoisField3_zero_position_rank_one_psi_eq_of_nonzero
 /- Copyright (c) 2026 Max Petersen (@mvp593). Apache-2.0; see LICENSE and NOTICE. -/

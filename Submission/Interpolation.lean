@@ -1,5 +1,9 @@
 /- Copyright (c) 2026 Max Petersen (@mvp593). Apache-2.0; see LICENSE and NOTICE. -/
+/- Modified 2026 by André Röhrig for the 218-position construction. See NOTICE. -/
+/- Copyright (c) 2026 Max Petersen (@mvp593). Apache-2.0; see LICENSE and NOTICE. -/
 /- Modified 2026: exponents retuned for the ray-partner pair-collision bound; see NOTICE. -/
+/- Modified 2026: the degree-zero control term is removed and the window constants
+are retuned from 218 to 180 positions. See NOTICE. -/
 import Submission.HeilbronnStatement
 
 namespace Heilbronn.Interpolation
@@ -86,14 +90,14 @@ theorem from_prime_family (η : ℚ) (hη : (η : ℝ) ≤ 2)
         ring
 
 /-- The size exponent for a sample-scale multiplier `r ^ γ`. With
-`B = r b ≍ r^6`, `h = r B^1259 ≍ r^7555`, `q ≍ h^6`, cutoff `τ ≍ B^1259 ≍ r^7554`
+`B = r b ≍ r^6`, `h = r B^179 ≍ r^1075`, `q ≍ h^6`, cutoff `τ ≍ B^179 ≍ r^1074`
 and lift multiplicity `L = r^3`, the lift box is `N = L h q`
-and the sample size is `r^γ √(N³/τ) ≍ r^γ · r^((3·3 + 21·7555 − 7554)/2)`. -/
+and the sample size is `r^γ √(N³/τ) ≍ r^γ · r^((3·3 + 21·1075 − 1074)/2)`. -/
 def giraudinAlpha (γ : ℝ) : ℝ :=
-  γ + (3 * 3 + 21 * (1 + 6 * 1259) - 6 * 1259) / 2
+  γ + (3 * 3 + 21 * (1 + 6 * 179) - 6 * 179) / 2
 
 /-- The parameter exponents simplify to the exact sample-size growth exponent. -/
-theorem giraudinAlpha_eq (γ : ℝ) : giraudinAlpha γ = γ + 75555 := by
+theorem giraudinAlpha_eq (γ : ℝ) : giraudinAlpha γ = γ + 10755 := by
   unfold giraudinAlpha
   ring
 
@@ -168,11 +172,11 @@ theorem bound_of_giraudin_prime_configurations
 #print axioms Heilbronn.Interpolation.bound_of_giraudin_prime_configurations
 
 /-- Exact exponent arithmetic for the ray-partner pair bound: at
-`γ = 75555/75557` the saving `2γ/α` is `1/37779`. -/
+`γ = 10755/10757` the saving `2γ/α` is `1/5379`. -/
 theorem giraudin_exponent :
-    let γ : ℚ := 75555 / 75557
-    let α : ℚ := γ + (3 * 3 + 21 * (1 + 6 * 1259) - 6 * 1259) / 2
-    2 * γ / α = 1 / 37779 ∧ (2 : ℚ) / 100866719 < 2 * γ / α := by
+    let γ : ℚ := 10755 / 10757
+    let α : ℚ := γ + (3 * 3 + 21 * (1 + 6 * 179) - 6 * 179) / 2
+    2 * γ / α = 1 / 5379 ∧ (2 : ℚ) / 100866719 < 2 * γ / α := by
   norm_num
 
 /-- The Chen record constant is the stated rational, without rounding. -/

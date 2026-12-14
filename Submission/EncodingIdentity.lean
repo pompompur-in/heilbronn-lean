@@ -1,5 +1,9 @@
 /- Copyright (c) 2026 Max Petersen (@mvp593). Apache-2.0; see LICENSE and NOTICE. -/
+/- Modified 2026 by André Röhrig for the 218-position construction. See NOTICE. -/
+/- Copyright (c) 2026 Max Petersen (@mvp593). Apache-2.0; see LICENSE and NOTICE. -/
 /- Modified 2026: exponents retuned for the ray-partner pair-collision bound; see NOTICE. -/
+/- Modified 2026: the degree-zero control term is removed and the window constants
+are retuned from 218 to 180 positions. See NOTICE. -/
 import Submission.FiniteFieldNorm
 import Mathlib.LinearAlgebra.Basis.Defs
 import Mathlib.FieldTheory.PrimitiveElement
@@ -174,6 +178,39 @@ theorem galoisField3_top_digit_coordinate_zero (p : ℕ) [Fact p.Prime]
         Algebra.norm (ZMod p) x ^ 2 := by
   rw [← galoisField3_norm_sq_digit_exponent]
   exact galoisField3Basis_norm_sq_coordinate_zero p x
+
+/-- The row-two degree-zero digit power factors through the squared norm:
+`ξ^(2+2q+q²) = Nm(ξ)² · ξ^(-q²)`, because `2+2q+q² = (2+2q+2q²) - q²`.
+The identity is stated with `ξ⁻¹^(q²)` so that it also holds at `ξ = 0`,
+where both sides vanish. -/
+theorem galoisField3_row2_digit_exponent (p : ℕ) [Fact p.Prime]
+    (x : GaloisField p 3) :
+    x ^ (2 + 2 * Nat.card (ZMod p) + Nat.card (ZMod p) ^ 2) =
+      algebraMap (ZMod p) (GaloisField p 3) (Algebra.norm (ZMod p) x ^ 2) *
+        x⁻¹ ^ (Nat.card (ZMod p) ^ 2) := by
+  have hq : 0 < Nat.card (ZMod p) := by
+    simpa [Nat.card_zmod] using (Fact.out : Nat.Prime p).pos
+  rcases eq_or_ne x 0 with hx | hx
+  · subst hx
+    rw [zero_pow (by nlinarith [sq_nonneg (Nat.card (ZMod p))]), inv_zero,
+      zero_pow (by positivity)]
+    simp
+  · rw [galoisField3_norm_sq_digit_exponent, inv_pow]
+    have hne : x ^ (Nat.card (ZMod p) ^ 2) ≠ 0 := pow_ne_zero _ hx
+    rw [eq_mul_inv_iff_mul_eq₀ hne, ← pow_add]
+    congr 1
+    ring
+
+/-- Consequently the row-two degree-zero coordinate is `Nm(ξ)²` times the
+zeroth coordinate of `ξ^(-q²)`. -/
+theorem galoisField3_row2_digit_coordinate_zero (p : ℕ) [Fact p.Prime]
+    (x : GaloisField p 3) :
+    (galoisField3Basis p).repr
+      (x ^ (2 + 2 * Nat.card (ZMod p) + Nat.card (ZMod p) ^ 2)) 0 =
+        Algebra.norm (ZMod p) x ^ 2 *
+          (galoisField3Basis p).repr (x⁻¹ ^ (Nat.card (ZMod p) ^ 2)) 0 := by
+  rw [galoisField3_row2_digit_exponent, ← Algebra.smul_def, map_smul]
+  simp
 
 /-- Trace is linear over the base field, expressed as multiplication by an
 embedded base scalar in its argument. -/
@@ -500,16 +537,16 @@ theorem alternating_trace_digit_identity {F K : Type*} [Field F] [Field K]
   exact giraudin_trace_vandermonde_identity hdim hodd x y z
 
 /-- The parameter arithmetic agrees with the claimed rational exponent:
-with `k = 1260` and lift multiplicity `r^3`, the size exponent is
-`γ + 75555`, and `γ = 75555/75557` gives the saving `1/37779`. -/
+with `k = 180` and lift multiplicity `r^3`, the size exponent is
+`γ + 10755`, and `γ = 10755/10757` gives the saving `1/5379`. -/
 theorem eta_arithmetic :
-    (let k : ℚ := 1260
+    (let k : ℚ := 180
      let ρL : ℚ := 3
      let ρh : ℚ := 1 + 6 * (k - 1)
      let ρτ : ℚ := 6 * (k - 1)
-     let γ : ℚ := 75555 / 75557
+     let γ : ℚ := 10755 / 10757
      let α : ℚ := γ + (3 * ρL + 21 * ρh - ρτ) / 2
-     α = γ + 75555 ∧ 2 * γ / α = 1 / 37779) := by norm_num
+     α = γ + 10755 ∧ 2 * γ / α = 1 / 5379) := by norm_num
 
 end Heilbronn.Encoding
 
@@ -529,6 +566,8 @@ end Heilbronn.Encoding
 #print axioms Heilbronn.Encoding.galoisField3_norm_sq_digit_exponent
 #print axioms Heilbronn.Encoding.galoisField3Basis_norm_sq_coordinate_zero
 #print axioms Heilbronn.Encoding.galoisField3_top_digit_coordinate_zero
+#print axioms Heilbronn.Encoding.galoisField3_row2_digit_exponent
+#print axioms Heilbronn.Encoding.galoisField3_row2_digit_coordinate_zero
 #print axioms Heilbronn.Encoding.trace_mul_algebraMap
 #print axioms Heilbronn.Encoding.galoisField3_trace_theta_four_norm_sq
 #print axioms Heilbronn.Encoding.galoisField3_row3_zero_term

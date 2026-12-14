@@ -1,4 +1,8 @@
 /- Copyright (c) 2026 Max Petersen (@mvp593). Apache-2.0; see LICENSE and NOTICE. -/
+/- Modified 2026 by André Röhrig for the 218-position construction. See NOTICE. -/
+/- Copyright (c) 2026 Max Petersen (@mvp593). Apache-2.0; see LICENSE and NOTICE. -/
+/- Modified 2026: the degree-zero control term is removed and the window constants
+are retuned from 218 to 180 positions. See NOTICE. -/
 import Submission.GiraudinCompositeMoment
 import Submission.GiraudinFixedDet
 import Submission.GiraudinZeroCount
@@ -22,8 +26,8 @@ private theorem coordinate_abs_le (x : Fin 3 → ℤ) (i : Fin 3) :
 /-- Uniform composite row data for the two Smith forms in the construction. -/
 def compositeRowData {r B₂ : ℕ} (hr : r.Prime) (hB : B₂.Prime) (hrB : r ≠ B₂)
     (A : Matrix (Fin 3) (Fin 3) ℤ)
-    (a : PrimePowerData r 1260 (Matrix.transpose (matrixColumnResidues (r ^ 1260) A)))
-    (b : PrimePowerData B₂ 1259 (Matrix.transpose (matrixColumnResidues (B₂ ^ 1259) A))) :
+    (a : PrimePowerData r 180 (Matrix.transpose (matrixColumnResidues (r ^ 180) A)))
+    (b : PrimePowerData B₂ 179 (Matrix.transpose (matrixColumnResidues (B₂ ^ 179) A))) :
     ZeroDeterminantCount.RowData := by
   let E := r ^ a.e * B₂ ^ b.e
   let P := r ^ a.b * B₂ ^ b.b
@@ -98,8 +102,8 @@ theorem slab_fixed_det_count {r B₂ q N : ℕ} (hr : r.Prime) (hB : B₂.Prime)
     [Fact q.Prime] (hN : 1 ≤ N)
     (hparam : giraudinMainModulus r B₂ ^ 6 < q)
     (A₀ : Matrix (Fin 3) (Fin 3) ℤ)
-    (a : PrimePowerData r 1260 (Matrix.transpose (matrixColumnResidues (r ^ 1260) A₀)))
-    (b : PrimePowerData B₂ 1259 (Matrix.transpose (matrixColumnResidues (B₂ ^ 1259) A₀)))
+    (a : PrimePowerData r 180 (Matrix.transpose (matrixColumnResidues (r ^ 180) A₀)))
+    (b : PrimePowerData B₂ 179 (Matrix.transpose (matrixColumnResidues (B₂ ^ 179) A₀)))
     (aux : AuxiliarySampling.Law q (2 * giraudinMainModulus r B₂))
     (S : Finset (Matrix (Fin 3) (Fin 3) ℤ)) (t : ℤ) (ht : |t| < (q : ℤ))
     (hdet : ∀ A ∈ S, A.det = t)

@@ -1,4 +1,6 @@
 /- Copyright (c) 2026 Max Petersen (@mvp593). Apache-2.0; see LICENSE and NOTICE. -/
+/- Modified 2026: the label statistic is the Frobenius-twisted coordinate `ψ`
+of the control-free degree-zero column. -/
 import Mathlib
 import Submission.FiniteFieldNorm
 import Submission.GiraudinControlColumn
@@ -320,25 +322,42 @@ theorem nonzero_galoisField3_exactly_two_probability_le (r : ℕ)
 
 #print axioms Heilbronn.Giraudin.nonzero_galoisField3_exactly_two_probability_le
 
-/-- A fiber of the first power-basis coordinate, restricted to nonzero field
-labels, has at most `r^2` elements. The other two basis coordinates inject it
-into a pair of base-field elements. -/
-abbrev NonzeroPhiFiber (r : ℕ) [Fact r.Prime] (a : ZMod r) :=
-  {x : NonzeroGaloisField3 r // Heilbronn.Encoding.galoisField3Phi r x.1 = a}
+/-- A fiber of the label statistic `ψ`, restricted to nonzero field labels,
+has at most `r^2` elements. The twist `ξ ↦ ξ^(-q²)` is injective and the other
+two basis coordinates inject the image into a pair of base-field elements. -/
+abbrev NonzeroPsiFiber (r : ℕ) [Fact r.Prime] (a : ZMod r) :=
+  {x : NonzeroGaloisField3 r // Heilbronn.Encoding.galoisField3Psi r x.1 = a}
 
-noncomputable instance nonzeroPhiFiberFintype (r : ℕ) [Fact r.Prime]
-    (a : ZMod r) : Fintype (NonzeroPhiFiber r a) := Fintype.ofFinite _
+noncomputable instance nonzeroPsiFiberFintype (r : ℕ) [Fact r.Prime]
+    (a : ZMod r) : Fintype (NonzeroPsiFiber r a) := Fintype.ofFinite _
 
-theorem nonzero_galoisField3_phi_fiber_card_le (r : ℕ) [Fact r.Prime]
-    (a : ZMod r) : Fintype.card (NonzeroPhiFiber r a) ≤ r^2 := by
+/-- The twist `ξ ↦ ξ^(-q²)` used by the degree-zero column is injective: it is
+inversion followed by the square of the Frobenius. -/
+theorem galoisField3_twist_injective (r : ℕ) [Fact r.Prime] :
+    Function.Injective
+      (fun y : GaloisField r 3 => y⁻¹ ^ (Nat.card (ZMod r) ^ 2)) := by
+  have hfrob : Function.Injective
+      (fun y : GaloisField r 3 => y ^ (Nat.card (ZMod r) ^ 2)) := by
+    have hinj := iterateFrobenius_inj (GaloisField r 3) r 2
+    intro y z hyz
+    apply hinj
+    simpa only [iterateFrobenius_def, Nat.card_zmod] using hyz
+  intro y z hyz
+  exact inv_injective (hfrob hyz)
+
+theorem nonzero_galoisField3_psi_fiber_card_le (r : ℕ) [Fact r.Prime]
+    (a : ZMod r) : Fintype.card (NonzeroPsiFiber r a) ≤ r^2 := by
   classical
-  let f : NonzeroPhiFiber r a → ZMod r × ZMod r := fun x =>
-    ((Heilbronn.Encoding.galoisField3Basis r).repr x.1.1 1,
-      (Heilbronn.Encoding.galoisField3Basis r).repr x.1.1 2)
+  let σ : GaloisField r 3 → GaloisField r 3 :=
+    fun y => y⁻¹ ^ (Nat.card (ZMod r) ^ 2)
+  let f : NonzeroPsiFiber r a → ZMod r × ZMod r := fun x =>
+    ((Heilbronn.Encoding.galoisField3Basis r).repr (σ x.1.1) 1,
+      (Heilbronn.Encoding.galoisField3Basis r).repr (σ x.1.1) 2)
   have hf : Function.Injective f := by
     intro x y hxy
     apply Subtype.ext
     apply Subtype.ext
+    apply galoisField3_twist_injective r
     apply (Heilbronn.Encoding.galoisField3Basis r).repr.injective
     ext i
     fin_cases i
@@ -346,29 +365,29 @@ theorem nonzero_galoisField3_phi_fiber_card_le (r : ℕ) [Fact r.Prime]
     · exact congrArg Prod.fst hxy
     · exact congrArg Prod.snd hxy
   calc
-    Fintype.card (NonzeroPhiFiber r a) ≤ Fintype.card (ZMod r × ZMod r) :=
+    Fintype.card (NonzeroPsiFiber r a) ≤ Fintype.card (ZMod r × ZMod r) :=
       Fintype.card_le_of_injective f hf
     _ = r^2 := by simp [ZMod.card]; ring
 
-#print axioms Heilbronn.Giraudin.nonzero_galoisField3_phi_fiber_card_le
+#print axioms Heilbronn.Giraudin.nonzero_galoisField3_psi_fiber_card_le
 
 /-- Excluding one specified label leaves at most `r^2-1` labels in a
 coordinate fiber. -/
-theorem nonzero_galoisField3_phi_fiber_card_ne_le (r : ℕ) [Fact r.Prime]
-    (a : ZMod r) (x : NonzeroPhiFiber r a) :
-    Fintype.card {y : NonzeroPhiFiber r a // y ≠ x} ≤ r^2 - 1 := by
+theorem nonzero_galoisField3_psi_fiber_card_ne_le (r : ℕ) [Fact r.Prime]
+    (a : ZMod r) (x : NonzeroPsiFiber r a) :
+    Fintype.card {y : NonzeroPsiFiber r a // y ≠ x} ≤ r^2 - 1 := by
   classical
-  have hlt : Fintype.card {y : NonzeroPhiFiber r a // y ≠ x} <
-      Fintype.card (NonzeroPhiFiber r a) :=
-    Fintype.card_subtype_lt (p := fun y : NonzeroPhiFiber r a => y ≠ x)
+  have hlt : Fintype.card {y : NonzeroPsiFiber r a // y ≠ x} <
+      Fintype.card (NonzeroPsiFiber r a) :=
+    Fintype.card_subtype_lt (p := fun y : NonzeroPsiFiber r a => y ≠ x)
       (x := x) (by simp)
-  have hcard := nonzero_galoisField3_phi_fiber_card_le r a
+  have hcard := nonzero_galoisField3_psi_fiber_card_le r a
   omega
 
-#print axioms Heilbronn.Giraudin.nonzero_galoisField3_phi_fiber_card_ne_le
+#print axioms Heilbronn.Giraudin.nonzero_galoisField3_psi_fiber_card_ne_le
 
 /-- The source's conditional rank-one fiber ratio is at most `1/r`. -/
-theorem conditional_phi_fiber_ratio_le {r : ℕ} (hr : 2 ≤ r) :
+theorem conditional_psi_fiber_ratio_le {r : ℕ} (hr : 2 ≤ r) :
     ((r : ℝ)^2 - 1) / ((r : ℝ)^3 - 2) ≤ 1 / (r : ℝ) := by
   have hr' : (2 : ℝ) ≤ r := by exact_mod_cast hr
   have hrpos : 0 < (r : ℝ) := by linarith
@@ -377,7 +396,7 @@ theorem conditional_phi_fiber_ratio_le {r : ℕ} (hr : 2 ≤ r) :
   rw [div_le_div_iff₀ hden hrpos]
   nlinarith
 
-#print axioms Heilbronn.Giraudin.conditional_phi_fiber_ratio_le
+#print axioms Heilbronn.Giraudin.conditional_psi_fiber_ratio_le
 
 /-- The nonzero labels other than a fixed label, as the conditional sample
 space in the rank-one branch. -/
@@ -388,60 +407,60 @@ noncomputable instance nonzeroLabelExceptFintype (r : ℕ) [Fact r.Prime]
     (x : NonzeroGaloisField3 r) : Fintype (NonzeroLabelExcept r x) := Fintype.ofFinite _
 
 /-- Labels in the fixed coordinate fiber, excluding the conditioned label. -/
-abbrev NonzeroPhiFiberExcept (r : ℕ) [Fact r.Prime]
+abbrev NonzeroPsiFiberExcept (r : ℕ) [Fact r.Prime]
     (x : NonzeroGaloisField3 r) :=
   {y : NonzeroGaloisField3 r //
-    Heilbronn.Encoding.galoisField3Phi r y.1 =
-      Heilbronn.Encoding.galoisField3Phi r x.1 ∧ y ≠ x}
+    Heilbronn.Encoding.galoisField3Psi r y.1 =
+      Heilbronn.Encoding.galoisField3Psi r x.1 ∧ y ≠ x}
 
-noncomputable instance nonzeroPhiFiberExceptFintype (r : ℕ) [Fact r.Prime]
-    (x : NonzeroGaloisField3 r) : Fintype (NonzeroPhiFiberExcept r x) := Fintype.ofFinite _
+noncomputable instance nonzeroPsiFiberExceptFintype (r : ℕ) [Fact r.Prime]
+    (x : NonzeroGaloisField3 r) : Fintype (NonzeroPsiFiberExcept r x) := Fintype.ofFinite _
 
-theorem nonzero_galoisField3_phi_fiber_except_card_le (r : ℕ)
+theorem nonzero_galoisField3_psi_fiber_except_card_le (r : ℕ)
     [Fact r.Prime] (x : NonzeroGaloisField3 r) :
-    Fintype.card (NonzeroPhiFiberExcept r x) ≤ r^2 - 1 := by
+    Fintype.card (NonzeroPsiFiberExcept r x) ≤ r^2 - 1 := by
   classical
-  let xF : NonzeroPhiFiber r (Heilbronn.Encoding.galoisField3Phi r x.1) :=
+  let xF : NonzeroPsiFiber r (Heilbronn.Encoding.galoisField3Psi r x.1) :=
     ⟨x, rfl⟩
-  let pull : {y : NonzeroPhiFiber r
-      (Heilbronn.Encoding.galoisField3Phi r x.1) // y ≠ xF} →
+  let pull : {y : NonzeroPsiFiber r
+      (Heilbronn.Encoding.galoisField3Psi r x.1) // y ≠ xF} →
       NonzeroGaloisField3 r := fun y => y.1.1
-  let e : NonzeroPhiFiberExcept r x → {y : NonzeroPhiFiber r
-      (Heilbronn.Encoding.galoisField3Phi r x.1) // y ≠ xF} := fun y =>
+  let e : NonzeroPsiFiberExcept r x → {y : NonzeroPsiFiber r
+      (Heilbronn.Encoding.galoisField3Psi r x.1) // y ≠ xF} := fun y =>
     ⟨⟨y.1, y.2.1⟩, by
       intro h
       apply y.2.2
-      exact congrArg (fun z : NonzeroPhiFiber r
-        (Heilbronn.Encoding.galoisField3Phi r x.1) => z.1) h⟩
+      exact congrArg (fun z : NonzeroPsiFiber r
+        (Heilbronn.Encoding.galoisField3Psi r x.1) => z.1) h⟩
   have he : Function.Injective e := by
     intro y z h
     apply Subtype.ext
     have hpull : pull (e y) = pull (e z) := congrArg pull h
     exact hpull
   exact Nat.le_trans (Fintype.card_le_of_injective e he)
-    (nonzero_galoisField3_phi_fiber_card_ne_le r _ xF)
+    (nonzero_galoisField3_psi_fiber_card_ne_le r _ xF)
 
-#print axioms Heilbronn.Giraudin.nonzero_galoisField3_phi_fiber_except_card_le
+#print axioms Heilbronn.Giraudin.nonzero_galoisField3_psi_fiber_except_card_le
 
 /-- Given a fixed nonzero label, a uniformly chosen distinct label has the
 same `φ`-coordinate with probability at most `1/r`. -/
-theorem nonzero_galoisField3_conditional_phi_probability_le (r : ℕ)
+theorem nonzero_galoisField3_conditional_psi_probability_le (r : ℕ)
     [Fact r.Prime] (x : NonzeroGaloisField3 r) :
-    (Fintype.card (NonzeroPhiFiberExcept r x) : ℝ) /
+    (Fintype.card (NonzeroPsiFiberExcept r x) : ℝ) /
       (Fintype.card (NonzeroLabelExcept r x) : ℝ) ≤ 1 / (r : ℝ) := by
   have hr : 2 ≤ r := (Fact.out : Nat.Prime r).two_le
-  have hnum := nonzero_galoisField3_phi_fiber_except_card_le r x
+  have hnum := nonzero_galoisField3_psi_fiber_except_card_le r x
   have hden : Fintype.card (NonzeroLabelExcept r x) = r^3 - 2 := by
     classical
     rw [Fintype.card_subtype_compl (fun y : NonzeroGaloisField3 r => y = x)]
     rw [Fintype.card_subtype_eq x, nonzero_galoisField3_card]
     omega
-  have hnumR : (Fintype.card (NonzeroPhiFiberExcept r x) : ℝ) ≤
+  have hnumR : (Fintype.card (NonzeroPsiFiberExcept r x) : ℝ) ≤
       (r : ℝ)^2 - 1 := by
     have hcast : ((r^2 - 1 : ℕ) : ℝ) = (r : ℝ)^2 - 1 := by
       rw [Nat.cast_sub (Nat.one_le_pow 2 r (by omega)), Nat.cast_pow]
       norm_num
-    have hnumCast : (Fintype.card (NonzeroPhiFiberExcept r x) : ℝ) ≤
+    have hnumCast : (Fintype.card (NonzeroPsiFiberExcept r x) : ℝ) ≤
         ((r^2 - 1 : ℕ) : ℝ) := by exact_mod_cast hnum
     rw [hcast] at hnumCast
     exact hnumCast
@@ -463,9 +482,9 @@ theorem nonzero_galoisField3_conditional_phi_probability_le (r : ℕ)
   calc
     _ ≤ ((r : ℝ)^2 - 1) / ((r : ℝ)^3 - 2) :=
       div_le_div_of_nonneg_right hnumR (le_of_lt hdenPos)
-    _ ≤ 1 / (r : ℝ) := conditional_phi_fiber_ratio_le hr
+    _ ≤ 1 / (r : ℝ) := conditional_psi_fiber_ratio_le hr
 
-#print axioms Heilbronn.Giraudin.nonzero_galoisField3_conditional_phi_probability_le
+#print axioms Heilbronn.Giraudin.nonzero_galoisField3_conditional_psi_probability_le
 
 /-- An event whose label projection lies in a specified subset has joint
 label/outcome probability bounded by the probability of that subset. -/
@@ -608,46 +627,46 @@ theorem same_image_triple_probability_le {α β : Type*} [Fintype α]
 /-- The probability that three independent nonzero cubic-field labels have
 identical first power-basis coordinates is bounded by the squared maximal
 coordinate-fiber fraction. -/
-theorem nonzero_galoisField3_same_phi_triple_probability_le (r : ℕ)
+theorem nonzero_galoisField3_same_psi_triple_probability_le (r : ℕ)
     [Fact r.Prime] :
     (Fintype.card {z : NonzeroGaloisField3 r × NonzeroGaloisField3 r ×
       NonzeroGaloisField3 r //
-        Heilbronn.Encoding.galoisField3Phi r z.1.1 =
-          Heilbronn.Encoding.galoisField3Phi r z.2.1.1 ∧
-        Heilbronn.Encoding.galoisField3Phi r z.1.1 =
-          Heilbronn.Encoding.galoisField3Phi r z.2.2.1} : ℝ) /
+        Heilbronn.Encoding.galoisField3Psi r z.1.1 =
+          Heilbronn.Encoding.galoisField3Psi r z.2.1.1 ∧
+        Heilbronn.Encoding.galoisField3Psi r z.1.1 =
+          Heilbronn.Encoding.galoisField3Psi r z.2.2.1} : ℝ) /
       (Fintype.card (NonzeroGaloisField3 r) : ℝ)^3 ≤
         ((r^2 : ℕ) : ℝ)^2 /
           (Fintype.card (NonzeroGaloisField3 r) : ℝ)^2 := by
   exact same_image_triple_probability_le
       (α := NonzeroGaloisField3 r)
-      (φ := fun x => Heilbronn.Encoding.galoisField3Phi r x.1)
+      (φ := fun x => Heilbronn.Encoding.galoisField3Psi r x.1)
       (K := r^2)
       (hfiber := fun a => by
         let e : {b : NonzeroGaloisField3 r //
-            Heilbronn.Encoding.galoisField3Phi r a.1 =
-              Heilbronn.Encoding.galoisField3Phi r b.1} ≃
-            NonzeroPhiFiber r (Heilbronn.Encoding.galoisField3Phi r a.1) := {
+            Heilbronn.Encoding.galoisField3Psi r a.1 =
+              Heilbronn.Encoding.galoisField3Psi r b.1} ≃
+            NonzeroPsiFiber r (Heilbronn.Encoding.galoisField3Psi r a.1) := {
           toFun := fun b => ⟨b.1, b.2.symm⟩
           invFun := fun b => ⟨b.1, b.2.symm⟩
           left_inv := by intro b; cases b; rfl
           right_inv := by intro b; cases b; rfl
         }
         exact Nat.le_trans (Nat.le_of_eq (Fintype.card_congr e))
-          (nonzero_galoisField3_phi_fiber_card_le r
-            (Heilbronn.Encoding.galoisField3Phi r a.1)))
+          (nonzero_galoisField3_psi_fiber_card_le r
+            (Heilbronn.Encoding.galoisField3Psi r a.1)))
 
-#print axioms Heilbronn.Giraudin.nonzero_galoisField3_same_phi_triple_probability_le
+#print axioms Heilbronn.Giraudin.nonzero_galoisField3_same_psi_triple_probability_le
 
 /-- The same collision estimate in the coordinate-function presentation used
 by the sampled Giraudin event. -/
-theorem nonzero_galoisField3_same_phi_function_triple_probability_le (r : ℕ)
+theorem nonzero_galoisField3_same_psi_function_triple_probability_le (r : ℕ)
     [Fact r.Prime] :
     (Fintype.card {x : Fin 3 → NonzeroGaloisField3 r //
-      Heilbronn.Encoding.galoisField3Phi r (x 0).1 =
-        Heilbronn.Encoding.galoisField3Phi r (x 1).1 ∧
-      Heilbronn.Encoding.galoisField3Phi r (x 0).1 =
-        Heilbronn.Encoding.galoisField3Phi r (x 2).1} : ℝ) /
+      Heilbronn.Encoding.galoisField3Psi r (x 0).1 =
+        Heilbronn.Encoding.galoisField3Psi r (x 1).1 ∧
+      Heilbronn.Encoding.galoisField3Psi r (x 0).1 =
+        Heilbronn.Encoding.galoisField3Psi r (x 2).1} : ℝ) /
       (Fintype.card (Fin 3 → NonzeroGaloisField3 r) : ℝ) ≤
         ((r^2 : ℕ) : ℝ)^2 /
           (Fintype.card (NonzeroGaloisField3 r) : ℝ)^2 := by
@@ -660,15 +679,15 @@ theorem nonzero_galoisField3_same_phi_function_triple_probability_le (r : ℕ)
       e x = (x 0, x 1, x 2) := by
     simp [e, Fin.consEquiv, finTwoArrowEquiv, Fin.tail]
   have hsub : Fintype.card {x : Fin 3 → α //
-      Heilbronn.Encoding.galoisField3Phi r (x 0).1 =
-        Heilbronn.Encoding.galoisField3Phi r (x 1).1 ∧
-      Heilbronn.Encoding.galoisField3Phi r (x 0).1 =
-        Heilbronn.Encoding.galoisField3Phi r (x 2).1} =
+      Heilbronn.Encoding.galoisField3Psi r (x 0).1 =
+        Heilbronn.Encoding.galoisField3Psi r (x 1).1 ∧
+      Heilbronn.Encoding.galoisField3Psi r (x 0).1 =
+        Heilbronn.Encoding.galoisField3Psi r (x 2).1} =
       Fintype.card {z : α × α × α //
-        Heilbronn.Encoding.galoisField3Phi r z.1.1 =
-          Heilbronn.Encoding.galoisField3Phi r z.2.1.1 ∧
-        Heilbronn.Encoding.galoisField3Phi r z.1.1 =
-          Heilbronn.Encoding.galoisField3Phi r z.2.2.1} := by
+        Heilbronn.Encoding.galoisField3Psi r z.1.1 =
+          Heilbronn.Encoding.galoisField3Psi r z.2.1.1 ∧
+        Heilbronn.Encoding.galoisField3Psi r z.1.1 =
+          Heilbronn.Encoding.galoisField3Psi r z.2.2.1} := by
     apply Fintype.card_congr
     refine Equiv.subtypeEquiv e ?_
     intro x
@@ -677,9 +696,9 @@ theorem nonzero_galoisField3_same_phi_function_triple_probability_le (r : ℕ)
     simp [Fintype.card_fin]
   rw [hsub, htotal]
   simpa [α, Nat.cast_pow] using
-    nonzero_galoisField3_same_phi_triple_probability_le r
+    nonzero_galoisField3_same_psi_triple_probability_le r
 
-#print axioms Heilbronn.Giraudin.nonzero_galoisField3_same_phi_function_triple_probability_le
+#print axioms Heilbronn.Giraudin.nonzero_galoisField3_same_psi_function_triple_probability_le
 
 end Heilbronn.Giraudin
 /- Copyright (c) 2026 Max Petersen (@mvp593). Apache-2.0; see LICENSE and NOTICE. -/

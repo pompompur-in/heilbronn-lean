@@ -25,37 +25,105 @@ Blinov-NOTICE.
 The mathematical construction and exponent are due to David Niedbala
 Giraudin, https://hexagonmath.org/pdf/2611.00095v1.
 
-This is a modified version of Max Petersen's (@mvp593) Heilbronn triangle
-formalization, from mvp593/math, heilbronn-triangle/ (commit d1634f8b),
-licensed under Apache-2.0. The construction is David Niedbala Giraudin's;
-the OpenAI and Ivan Blinov material credited above is carried over unchanged.
+----------------------------------------------------------------------
+Addition (December 2026): ray-partner pair-collision counting.
 
-Changes made in December 2026, in two steps.
+The pair-collision estimate in GiraudinPairCount/GiraudinSampleLaw/
+GiraudinScales was sharpened following the improvement introduced by
+pompompur-in (github.com/pompompur-in/heilbronn-lean, commit
+e07d0c84a2182dc6a0146a272970716b7da43f21, verifier issue #350):
+(1) the slab-cap factor 1/s is kept in the conditional point mass
+(each lift has mass 1/(s L^3)), and (2) ray partners are counted by
+residue classes (new file Submission/GiraudinRayPartners.lean):
+for a fixed sample point, at most 2L other lifts lie on its ray
+with a given latent label, giving pair probability at most
+32000 h^2/(q^2 L^2) with L = r^3. This counting idea is theirs;
+the surrounding formalization and all other parts are as credited
+above. That version reached a limiting saving of 2/75556 = 1/37778.
 
-1. Slab-cap factor. The pair-collision estimate in the deletion argument
-keeps the slab-cap size factor `1/s` in the conditional point mass (each
-lift has mass exactly `1/(s L^3)`, previously bounded by `1/L^3`). With the
-slab law's `q^2 <= 2000 (2h)^2 s`, this turns a factor `1/s` into
-`8000 h^2 / q^2`.
+December 2026 update by Max Petersen (@mvp593). The determinant
+alternates the final Frobenius monomial, reducing the digit window
+from 1260 to 540. DigitDesign and GiraudinRows implement the change.
+The updated scales give every rational saving below 1/16178.
 
-2. Ray partners counted by residue classes. For a sample point `z`, the
-other lifts on its ray through the origin are integer multiples of one
-direction vector, so each is fixed by its third coordinate. For a fixed
-latent label the residue mod `h` is fixed, which fixes the third coordinate
-mod `h`. Mod `q` the ray's residues lie on a line through 0, which meets the
-slab cap in at most 2 points, so the third coordinate lies in at most 2
-classes mod `q`. By CRT it lies in at most 2 classes mod `h q`, and the
-interval `[N, 2N)` with `N = L h q` holds at most `L` of each. So there are
-at most `2L` partners per label, the mass on one ray is at most
-`2(L+1)/(s L^3)`, and the pair probability is at most
-`32000 h^2 / (q^2 L^2)`, independent of `N`.
+13 December 2026 addition by André Röhrig (@AndreRoehrig).
+Copyright (c) 2026 André Röhrig for the new contributions. Apache-2.0.
 
-The lift multiplicity is now `L = r^3` (the box is `N = r^3 h q`), the size
-exponent becomes `gamma + 75555`, the limit saving is `2/75556 = 1/37778`,
-and `Race.bound` is proved at `1/37779`.
+Based on Max Petersen's (@mvp593) 540-position Lean formalization, commit
+08f8194adef63b14960e46499d0add01613c1916 of https://github.com/mvp593/math.
+The credits above describe earlier versions and their respective results.
+The new construction places the shortest list first, reverses its signs,
+and uses shifts 0, 38 and 1, with a zero third entry at degree zero.
+The resulting 219-position proof changes the control, determinant,
+digit lifts, depth bounds, scale calculations and final interpolation.
+Changed Lean files carry individual modification notices. SavingExponent
+and the new entrypoint also prove the bound 1/6548 for the real supremum.
+The new proof note and independent arithmetic checker describe and test
+this construction (github.com/AndreRoehrig/optimization-constants-certificates,
+commit 62175c59917db493592e9d084855860cce069bb8). The verifier statement
+and dependency pins are unchanged.
 
-New file: Submission/GiraudinRayPartners.lean (ray-partner count).
-Modified files:
-Submission.lean and, under Submission/, GiraudinPairCount, GiraudinSampleLaw,
-GiraudinScales, GiraudinConfiguration, GiraudinCardinality, Interpolation,
-GiraudinFamily and EncodingIdentity.
+Further modification by Max Petersen (@mvp593), December 2026. The
+row-three top shift is set to zero instead of one, lowering the target
+degree from 218 to 217 and the window from 219 to 218 positions. The
+degree-zero third entry is then the single explicit trace term computed
+in GiraudinRows.row3_zero_residue; the label-coordinate forcing uses
+only the first two rows at degree zero, which is unchanged. The updated
+scales give every rational saving below 2/13036 = 1/6518, improving on
+Röhrig's 219-position limit 1/6548. DigitDesign, GiraudinRows and
+GiraudinControlColumn carry this change.
+
+----------------------------------------------------------------------
+Modification, December 2026, by pompompur-in: the degree-zero control
+term is removed.
+
+Modified in December 2026 by pompompur-in, starting from Max Petersen's
+218-position formalization, commit
+3c7563a3f479870bd1800a6dbfdf533b39b316f8 of
+https://github.com/mvp593/math, branch heilbronn-triangle, which reached
+every rational saving below 2/13036 = 1/6518. The inserted degree-zero
+control term is removed from the digit design. The row-two top shift
+becomes 0, so TopDigit2 is the single option (1,0,6) and row 2's
+degree-zero entry is the design's own word (2,2,1) with sign 6:
+row2Residue(x,0) = 6 * Nm(x)^2 * psi(x), where psi(x) = phi(x^(-q^2)) is
+the zeroth power-basis coordinate precomposed with inversion and the
+square of the Frobenius (galoisField3Psi in GiraudinControlColumn, with
+the factorization in EncodingIdentity and the row computation in
+GiraudinRows.row2_zero_residue). That is the control column's own
+profile with phi replaced by psi, so the rank-one forcing on rows one
+and two goes through as before; it now also needs (6 : ZMod p) != 0,
+which follows from the standing 5 <= p and is threaded through seven
+declarations in GiraudinControlColumn, GiraudinGlobalProbability and
+GiraudinMomentApplication. Because x -> x^(-q^2) is a bijection of the
+nonzero labels, the fiber bound on the label statistic stays at r^2 and
+the moment constant does not move. With no control term there is no
+exclusion constraint forcing the row-two top shift to 38, so the target
+position falls from 217 to 179 and the digit window from 218 to 180
+positions, and the limiting saving rises from 2/13036 = 1/6518 to
+2/10756 = 1/5378. The entry point states
+Race.bound : BigOSpeedrun.HeilbronnTriangle.Bound ((1 : ℚ) / 5379).
+Twenty-three files were changed: Submission.lean and, under Submission/,
+DigitDesign, EncodingIdentity, GiraudinBadLifts, GiraudinCardinality,
+GiraudinCompositeLattice, GiraudinCompositeSmith, GiraudinConfiguration,
+GiraudinControlColumn, GiraudinFamily, GiraudinFiveOne,
+GiraudinGlobalProbability, GiraudinLabelProbability, GiraudinLift,
+GiraudinMomentApplication, GiraudinPrimeParameters, GiraudinRows,
+GiraudinSampleLaw, GiraudinScales, GiraudinTailTransfer,
+GiraudinTripleCount, GiraudinValuation and Interpolation. Each carries
+an added "Modified 2026" header line, and every pre-existing copyright
+and attribution line in those files was kept. Everything else is
+unchanged: the composite-modulus construction and exponent, the Lean
+formalization, the determinant alternation, the short-list digit design,
+the ray-partner pair-collision counting, the coefficient bound, and the
+alteration and interpolation arguments are all as credited above; no
+other file under Submission/ was touched;
+Submission/HeilbronnStatement.lean is byte-identical to the verifier
+statement file recorded at the top of this NOTICE; and LICENSE,
+Blinov-LICENSE, Blinov-NOTICE, lakefile.toml, lean-toolchain and
+lake-manifest.json are untouched. NOTICE gained the paragraph you are
+reading and README.md was rewritten for the 180-position window.
+
+Submission.lean's header keeps Max Petersen's line "Modified 2026 to use
+determinant alternation and a 218-position window", deliberately, as a
+record of the file's earlier state. The 218 there is historical: the
+window in this copy is 180 positions.
